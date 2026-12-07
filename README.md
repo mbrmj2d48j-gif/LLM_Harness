@@ -1,6 +1,6 @@
-
-
+====================================================================
  BABY HARNESS 2.0 — Simple LLM Harness (chat + file tools + SIM)
+====================================================================
 
 A single-file, standard-library-only Python harness for chatting with a
 local Ollama model, editing project files through AI tool calls, and
