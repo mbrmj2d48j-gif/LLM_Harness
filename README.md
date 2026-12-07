@@ -1,4 +1,4 @@
-[readme.txt](https://github.com/user-attachments/files/36009270/readme.txt)
+
 ====================================================================
  BABY HARNESS 2.0 — Simple LLM Harness (chat + file tools + SIM)
 ====================================================================
