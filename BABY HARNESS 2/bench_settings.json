@@ -1,0 +1,10 @@
+{
+  "model": "hf.co/ajgazin/Swift-1.5-Qwen3.8-27B-Uncensored-Dynamic-MTP-GGUF:UD-Q3_K_XL",
+  "num_ctx": 46000,
+  "temperature": 0.55,
+  "top_p": 0.9,
+  "repeat_penalty": 1.08,
+  "num_predict": -1,
+  "sim_enabled": true,
+  "sim_lesson_count": 10
+}

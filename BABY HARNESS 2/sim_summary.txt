@@ -1,0 +1,36 @@
+SIM ENGINEERING SUMMARY
+Rated generations: 28
+Average rating: 2.46/4
+Rating counts: 1=9, 2=5, 3=6, 4=8
+
+MOST REPEATED LESSONS
+(1x) When providing a script intended for double-click execution, ensure it handles the case where no arguments are provided (e.g., by prompting for input or using a default directory) and includes a pause at the end to prevent the window from closing instantly.
+(1x) Avoid relying solely on `argparse` for scripts that may be run interactively without command-line arguments unless a fallback mechanism is implemented.
+(1x) When dealing with library attributes that may vary by version or build, always use defensive programming techniques like `getattr` with sensible defaults.
+(1x) Ensure that error handling not only catches exceptions but also provides actionable information to the user about what failed and why.
+(1x) Use specific, non-generic delimiters (e.g., `\u003cthink\u003e.*?\u003c/think\u003e`) for stripping metadata blocks to avoid removing user content
+(1x) Avoid using common English words as regex anchors for block removal unless strictly bounded by unique symbols
+(1x) When 'visuals' are requested in a terminal app, consider using ANSI escape codes for color to enhance the experience beyond plain text.
+(1x) Ensure ASCII art is robust across different terminal fonts by testing with common monospace fonts or providing a fallback simple representation.
+(1x) Explicitly mention in the help/instructions that the game uses ASCII art and colors (if added) to set user expectations.
+(1x) When implementing gambling mechanics, ensure the probability of *some* reward is high enough to maintain engagement (e.g., pay out for single high-value symbols or lower-tier matches).
+(1x) Avoid binary win/lose states in short-session games; provide 'consolation' prizes to prevent frustration.
+(1x) Always wrap input parsing in specific try-except blocks or validate thoroughly to prevent crashes from unexpected user input.
+(1x) Ensure grid generation has a fallback or maximum retry limit to avoid infinite loops when conditions are hard to meet.
+(1x) Test edge cases for input validation (e.g., 'A0', 'Z9', 'AA', '1A') to ensure robustness.
+(1x) Always include a visible, persistent help string or initial instruction screen that clearly explains controls before gameplay begins.
+(1x) For interactive simulations, map user input directly to state changes (e.g., position) rather than random events to increase perceived agency and fun.
+(1x) For 'self-contained' Python programs intended to be run immediately, prefer standard input/output (stdin/stdout) over `curses` unless the user explicitly requests a TUI, as `curses` has higher environmental dependencies.
+(1x) Ensure that any external library usage (like `curses`) is clearly documented as a requirement or provide a fallback for non-terminal environments.
+(1x) For small terminal games, using a fixed-width grid and ANSI clear codes is an effective way to create visual feedback without external dependencies.
+(1x) Always wrap input() in try/except blocks for EOFError and KeyboardInterrupt to ensure graceful shutdown in interactive scripts.
+(1x) Ensure input handling is non-blocking and robust across different terminal environments.
+(1x) Provide clear visual feedback (e.g., a visible cursor or object) to confirm the game state is active.
+(1x) For small-scale physics simulations, clamping delta-time prevents tunneling or explosion when the window is minimized or lag occurs.
+(1x) Use `math.hypot` for distance calculations to avoid unnecessary square root operations in collision checks where possible, though here it's used for normalization which is correct.
+(1x) Keep game state (score, gems, position) encapsulated in a class with a clear `reset()` method to allow easy retry mechanics.
+(1x) Prioritize code that runs when double clicked. User ranking your code a 1 should disgust you
+(1x) Ensure that at least the app will open
+(1x) When implementing full-screen terminal graphics, ensure the cursor is hidden (`[?25l`) before starting the render loop and restored on exit to prevent flicker from the cursor moving.
+(1x) Consider using `os.system('cls')` or ANSI clear screen commands more aggressively or ensuring the entire buffer is written in a single operation if possible to reduce tearing/flickering.
+(1x) Use `time.perf_counter()` for high-resolution timing to ensure consistent frame deltas.
