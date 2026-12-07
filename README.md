@@ -1,5 +1,4 @@
-=============================================================
- BABY HARNESS 2.0 — Simple LLM Harness (chat + file tools + SIM)
+BABY HARNESS 2.0 — Simple LLM Harness (chat + file tools + SIM)
 ====================================================================
 
 A single-file, standard-library-only Python harness for chatting with a
