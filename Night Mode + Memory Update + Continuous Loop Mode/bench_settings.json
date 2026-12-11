@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/ajgazin/Swift-1.5-Qwen3.8-27B-Uncensored-Dynamic-MTP-GGUF:UD-Q3_K_XL",
+  "ollama_host": "http://localhost:11434",
+  "num_ctx": 42000,
+  "temperature": 0.55,
+  "top_p": 0.9,
+  "repeat_penalty": 1.08,
+  "num_predict": -1,
+  "system_prompt": "You are a helpful, sharp assistant skilled in precise technical logic and engaging writing. For coding tasks, prioritize complete, working, maintainable solutions. Avoid unnecessary rewrites.",
+  "sim_enabled": true,
+  "show_thinking": true,
+  "sim_retrospective_tokens": 500,
+  "sim_max_injected_lessons": 5,
+  "sim_max_injected_chars": 1000,
+  "night_mode": true,
+  "continuous_loop_mode": true
+}
