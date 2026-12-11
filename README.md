@@ -1,7 +1,7 @@
 # Ollama Chat (GUI) — multi-file coding harness
 
 A single-window, standard-library-only chat client for a local Ollama model.
-Every turn runs an isolated **multi-file file-tool loop** against an active
+Every turn runs a **project-scoped multi-file file-tool loop** against an active
 project folder, and an **engineering SIM** records ratings, distills lessons,
 and injects the most relevant ones back into future prompts.
 
@@ -11,11 +11,13 @@ No third-party Python packages are required (tkinter + urllib only).
 
 - Windows: double-click `launch.bat`, or run `py -3 gui.py` from this folder.
 - Python 3.10+ recommended.
+- Node.js LTS must be installed and available on `PATH` to use `run_javascript`.
+- Run core regression tests with `py -3 -m unittest discover -s tests`.
 - Ollama must be running locally, typically an elevated/admin command window
   running `ollama serve`. The default endpoint is `http://localhost:11434`;
-a custom host/port can be set on the **Settings** page (persisted to
-  `bench_settings.json`). If no host is saved in settings, the `OLLAMA_HOST`
-  environment variable is used.
+  a custom host/port can be set on the **Settings** page (persisted to
+  `bench_settings.json`). The `OLLAMA_HOST` environment variable takes
+  precedence over the saved host setting when present.
 
 ## Project layout
 
@@ -25,7 +27,7 @@ Live modules loaded by the GUI:
   Project, SIM, and Settings (no pop-ups), a day/night theme toggle, and a
   per-answer stats line (tokens, tok/s, GPU/CPU split). Entry point.
 - `multi_file_mode.py` — always-on file-tool loop, project scanner/state,
-  root-confined tools, repeated-call guard, and persisted tool transcript.
+  project-root-confined file tools, Python/Node.js test runners, and a persisted tool transcript.
 - `sim_memory.py` — engineering SIM: ratings, compact retrospectives, diary,
   summary regeneration, and relevance-gated lesson injection.
 - `ollama_client.py` — shared Ollama HTTP transport (streaming line iterator +
@@ -33,26 +35,26 @@ Live modules loaded by the GUI:
   host configuration, and connection-error detection.
 - `paths.py` — central project-root paths for all persistent data files.
 - `storage.py` — atomic text writes and JSONL persistence helpers.
-- `source_manager.py` — legacy single-file source memory plus a clear/tombstone
-  used when a project session starts.
+- `source_manager.py` — removes any leftover legacy single-file source-memory file.
 
 ## Data location
 
-Everything is saved beside `gui.py`:
+Settings and application data are saved beside `gui.py`; Multi-file transcripts
+and their archives are grouped in `multi_file_memory/`:
 
 - `bench_settings.json` — model, server host, sampling options, system prompt,
-  night mode, and all SIM settings.
+  night mode, Continuous Loop Mode, and all SIM settings.
 - `sim_diary.jsonl` — one JSON record per rated generation (rating first, then
   the retrospective's lessons once it completes).
 - `sim_summary.txt` — a small, deduplicated, frequency-ranked distillation of
   the diary; this is what gets injected into prompts.
 - `sim_error.txt` — diagnostics for a failed retrospective call.
-- `multi_file_state.json` — active project root and the full tool transcript
-  (restored on restart).
-- `bench_source_context.txt` — legacy single-file source memory from the old
-  mode; deleted when a project session starts.
-- `.source_context_cleared` — tombstone recording that clear, so later
-  instances do not migrate the old copy back in.
+- `multi_file_memory/multi_file_state.json` — active project root and the current
+  full tool transcript. The transcript is saved but never restored automatically;
+  use **Load memory** to import an older JSON archive manually. Previous sessions
+  and pre-condense transcripts are kept as timestamped JSON archives in the same
+  folder. Existing root-level `multi_file_state*.json` files are migrated there
+  automatically on startup without overwriting files.
 
 ## Engineering SIM
 
@@ -62,7 +64,7 @@ a 1–4 score plus an optional note. The flow is:
 1. **Rating saved first.** The score and note are written to `sim_diary.jsonl`
    before any model call, so a failed review never loses your feedback.
 2. **Compact retrospective.** A short, token-bounded Ollama call reviews the
-   final answer (and optional source) and returns a small JSON object of
+   final answer and returns a small JSON object of
    evidence, likely causes, successful methods, and concrete lessons. The
    diary entry is updated and `sim_summary.txt` is regenerated with the most
    repeated lessons ranked by frequency.
@@ -88,7 +90,11 @@ model receives these tools, confined to the selected folder:
 
 - `list_project_files` — list files relative to the root (build/dependency/VCS
   directories excluded).
-- `read_file` — read a text file, with explicit line ranges for large files.
+- `read_file` — read a text file with explicit completion/EOF reporting. Files under
+  100,000 characters are read normally; files at or above 100,000 characters
+  default to two balanced parts split near the character midpoint, preferring a
+  nearby line boundary when one is available. Request `part=2` to retrieve the
+  second half. Explicit line ranges remain available.
 - `search_project` — case-insensitive literal search across text files.
 - `write_file` — create a new file anywhere under the root (parent folders are
   created automatically), or replace an existing one with `overwrite=true`.
@@ -96,18 +102,42 @@ model receives these tools, confined to the selected folder:
 - `replace_in_file` — replace an exact text block (preferred for small edits;
   by default the target must occur exactly once, or set `replace_all=true`).
 - `batch_edit_files` — apply many exact-block replacements in a single call,
-  across any number of files. Edits are applied in order and independently:
-  every edit is attempted, and the result reports each failed block so it can
-  be retried individually while successful edits stay applied. Writes remain
-  atomic per file.
+  across any number of files. Edits are staged in order per file and committed
+  with one atomic write only when every edit for that file succeeds. A failed
+  edit rolls back that file's staged changes; other files remain independent.
+  Results identify applied, failed, rolled-back, and skipped edits.
 - `run_python` — execute a Python snippet in the project with the same
   interpreter and print stdout/stderr and the exit code (with a timeout).
+- `run_javascript` — execute a project-relative JavaScript file or inline
+  JavaScript with Node.js, optional script arguments, captured output, and a timeout.
 
-Absolute paths, directory traversal, symlink escapes, and excluded dependency
-directories are blocked. A repeated-identical-call guard warns the model, then
-aborts prolonged no-progress repetition. Complete tool-call/tool-result pairs
-are persisted between rounds and across restarts, so an interrupted task can
-resume without repeating work.
+The file tools block absolute paths, directory traversal, symlink escapes, and excluded dependency
+directories. **Important:** Python and Node.js subprocess execution is not sandboxed; code runs with the same OS permissions as the harness and can access files outside the active project. Only run trusted project code and inspect scripts before executing them.
+Complete tool-call/tool-result pairs are persisted after each tool round for
+manual recovery. A new application instance always starts with empty chat
+history; use **Load memory** when you explicitly want to resume an older JSON
+transcript. **Condense chat** manually replaces the active transcript with a
+continuation memory while archiving the original JSON.
+
+### Continuous Loop Mode
+
+The optional **Continuous Loop Mode** checkbox sits beside **Load memory** on
+the main screen and is saved in `bench_settings.json`. When enabled, eligible
+context-limit/server errors and unexpected stream disconnects trigger this
+sequence automatically:
+
+1. Save the interrupted user turn and any partial assistant response.
+2. Preserve incomplete tool-call fragments as diagnostic text; never execute
+   them because the stream did not finish.
+3. Run the existing Condense workflow and archive the original transcript.
+4. After condensation succeeds and the replacement memory is saved, submit
+   the next prompt as exactly `continue`.
+
+A server that is simply offline/refusing connections, a failed condensation,
+or a failure to persist the interrupted turn stops recovery instead of
+retrying indefinitely. Disabling the checkbox leaves normal manual operation
+unchanged. This is a recovery safeguard, not a guarantee against hardware
+failure or an unavailable Ollama process.
 
 ## Settings page fields
 
