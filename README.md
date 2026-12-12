@@ -71,8 +71,6 @@ use **Load memory** to import an older JSON archive manually. Previous sessions
 and pre-reset transcripts are kept as timestamped JSON archives in the same
 folder. Existing root-level `multi_file_state*.json` files are migrated there
 automatically on startup without overwriting files.
-* `bench_source_context.txt` — legacy single-file source memory from the old
-mode; deleted when a project session starts.
 
 ## Engineering SIM
 
@@ -150,8 +148,7 @@ transcript.
 
 ## Renewable context and Continuous Loop Mode
 
-The live meter estimates context from serialized messages and tool definitions
-(roughly three characters per token, plus a 128-token allowance) and streamed
+The live meter estimates context from serialized messages and tool definitions and streamed
 thinking, content and tool-call data. Thinking counts even if hidden in the UI.
 The meter is refreshed during generation and uses Ollama's reported prompt and
 output counts when available at completion. No tokenizer dependency or Ollama
@@ -195,23 +192,19 @@ another summary. Incomplete tool calls are not executed. A server that is
 unreachable or a failed emergency handoff is not automatically retried in this
 way. A 50-reset guard limits repeated resets in a single turn.
 
-There is no separate Condense Chat feature. **Load memory** remains available
+**Load memory** remains available
 for explicit import of a previous transcript. Clearing the visible chat is not
 the same as clearing the active context.
 
 ### Tuning the emergency margin
 
-The archived Canvas First Physical Reset source uses a 5,000-token safety
+The archived Canvas First Physical Reset source uses a 2,000-token safety
 margin in `gui.py` (`ChatApp.worker`). The margin is not a Settings field.
-To change it, adjust both checks (`base >= limit - 5000` and
-`used >= limit - 5000`) and the matching warning text. The context window
-itself is adjustable in Settings (`num_ctx`).
+To change it, adjust both checks (`base >= limit - 2000` and
+`used >= limit - 2000`) and the matching warning text. The context window
+itself is adjustable in Settings (`num_ctx`). Lines 1066, 1129,1212 in gui.py
 
-On the developer's RX 6800 XT (16 GB), a 3K margin successfully completed a
-Wishlist across two contexts with normal RAM usage after physical reset.
-A 45K window with a 3.5K margin was also tried; 42K with a 1K margin is a
-proposed speed-oriented experiment, not a verified default. Choose a context
-size and safety margin appropriate to your model and hardware. Smaller margins
+Choose a context size and safety margin appropriate to your model and hardware. Smaller margins
 reduce the room for estimation errors and handoff generation. Extremely large
 tool results or accumulated history can leave insufficient space for a safe
 handoff; in that case the harness stops and retains history.
