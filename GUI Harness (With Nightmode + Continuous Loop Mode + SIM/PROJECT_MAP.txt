@@ -1,0 +1,101 @@
+Ollama Chat (GUI) — Canvas First / Physical Reset module map
+==========================================================
+Single-window, standard-library-only harness (tkinter + urllib). Entry point
+is gui.py (launch.bat runs `py -3 gui.py`). Multi-file project mode is ALWAYS
+ON: every turn runs the project-scoped file-tool loop against an active project.
+
+LIVE MODULE GRAPH (what the GUI loads)
+--------------------------------------
+gui.py             app shell: chat, inline rating bar, in-window pages for
+                   Project / SIM / Settings; day/night theme toggle; optional
+                   Continuous Loop; live estimated context meter; handoffs,
+                   reset_context tool, archives and physical reset orchestration;
+                   per-answer stats (tokens, tok/s, GPU/CPU split if reported);
+                   builds messages and drives the streamed tool loop
+  -> multi_file_mode.py   always-on file-tool loop, project scanner/state,
+                         root-confined file tools (list/read/search/write/replace/
+                         batch_edit/run_python/run_javascript), Canvas First
+                         project prompt, tool-argument merging and persistence
+  -> sim_memory.py        ratings, compact retrospectives, diary + summary,
+                         relevance-gated lesson injection from sim_summary.txt
+  -> ollama_client.py     shared HTTP transport: streaming line iterator,
+                         non-streaming call, server status probe, model-info
+                         endpoint (/api/show), host config, connection-error
+                         detection; unload_model() sends keep_alive=0 to
+                         /api/generate and verifies absence via /api/ps
+  -> paths.py             central project-root data-file paths (shared by all)
+Shared infrastructure used by the modules above:
+    storage.py           atomic writes + JSONL helpers
+    source_manager.py    legacy single-file source-file cleanup
+
+Python and Node.js subprocesses are not sandboxed; they run with the user account permissions. The file tools alone enforce project-root boundaries.
+
+Regression checks: tests/test_core.py (file tools, persistence, SIM, runners)
+and tests/test_unload.py (mocked unload API/Stop/failure behavior).
+Run `py -3 -m unittest discover -s tests` on Windows, or
+`python3 -m unittest discover -s tests` on macOS / Linux.
+
+No third-party Python packages. Run launch.bat or `py -3 gui.py` on Windows;
+`python3 gui.py` on macOS / Linux with Tkinter installed (not tested on those
+platforms). Ollama is required; Node.js is optional for JavaScript execution.
+
+PERSISTENT DATA (beside gui.py)
+-------------------------------
+bench_settings.json     model, host, sampling, system prompt, night mode,
+                        Continuous Loop, SIM settings
+sim_diary.jsonl         one JSON record per rated generation
+sim_summary.txt         deduplicated, frequency-ranked lesson distillation
+                        (the only thing injected into prompts)
+sim_error.txt           failed-retrospective diagnostics
+multi_file_memory/      active multi_file_state.json + timestamped transcript
+                        archives; active history may contain the latest handoff;
+                        new sessions do not automatically restore transcripts;
+                        use Load memory for manual import
+bench_source_context.txt  retired legacy source-memory file; deleted if present
+                        when a project session starts
+
+CANVAS FIRST (multi_file_mode.py: _project_system_prompt)
+--------------------------------------------------------
+Discover relevant files -> think about intent in natural language -> write
+concrete code directly -> observe, test and refine. Batch tools are retained
+without requiring grouped calls. No scratch-memory system or stream parser.
+
+CONTEXT LIFECYCLE (gui.py: ChatApp.worker / _reset_context)
+---------------------------------------------------------
+Normal: stream -> reconstruct tool calls -> execute complete calls -> persist
+        transcript -> repeat until final answer.
+Live meter: estimate_context() counts serialized messages/tool schemas at
+        ~3 chars/token + 128; streamed thinking, output and tool-call characters
+        add to the estimate. Completion uses Ollama-reported counts if available.
+Voluntary: reset_context(handoff) must be called alone with a nonempty handoff.
+Emergency: Continuous Loop checks estimated usage before and during requests;
+        interrupts at the safety margin, persists partial output, and requests
+        a handoff from the current model with its prior conversation. No tools
+        or thinking in that request; adaptive output budget up to 4096 tokens.
+Recovery: one eligible disconnect recovery per turn reuses partial output
+        without another summarization call. Incomplete calls are not executed.
+All reset paths: persist/archive old transcript -> save model-selected handoff
+        + original requests -> close stream -> unload_model() -> verify via
+        /api/ps -> next chat request reloads model and continues work.
+Failure: stop rather than continue on unverified unload or failed persistence;
+        insufficient estimated handoff room retains history. Stop is supported;
+        a 50-reset guard bounds repeated resets per turn.
+No separate Condense Chat. No background token/log monitoring or summarization.
+Source margin: 5000 tokens in two worker checks and matching warning text;
+        developer has tested 3000 and 3500, with 1000 proposed for a 42K window.
+        The downloaded source still uses 5000; local edits may differ.
+        Margin is an estimate-based safety buffer, not exact token occupancy.
+
+SIM INJECTION (current behavior)
+--------------------------------
+- Rating is saved to the diary BEFORE any model call.
+- A token-bounded retrospective returns a compact JSON of lessons; the diary
+  entry is updated and sim_summary.txt regenerated with the most repeated
+  lessons ranked by frequency.
+- retrieve_sim_lessons() reads ONLY the "MOST REPEATED LESSONS" section of
+  sim_summary.txt, scores each lesson against keywords in the current prompt,
+  and injects only matching lines (frequency breaks ties; capped by max-
+  lessons / max-chars). If nothing matches, nothing is injected. It never
+  loads full-sized reflections from the diary, keeping prompt context small as
+  the diary grows.
+- SIM changes the lessons supplied to future prompts, not model weights.
