@@ -1,4 +1,4 @@
-# Ollama Chat (GUI) — Canvas First / Physical Reset
+# Ollama Chat (GUI) — Continuous Loop / Self Improvement Memory
 
 A single-window, standard-library-only chat client for a local Ollama model.
 Every turn runs a **project-scoped multi-file file-tool loop** against an active
